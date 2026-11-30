@@ -64,11 +64,13 @@ export default function Navbar({ user }: NavbarProps) {
   })
 
   useEffect(() => {
-    if (!user) return
     queueMicrotask(() => {
       void loadCartCount()
     })
-  }, [user, loadCartCount])
+    const sync = () => void loadCartCount()
+    window.addEventListener("cart-updated", sync)
+    return () => window.removeEventListener("cart-updated", sync)
+  }, [loadCartCount])
 
   const adminLink = user?.role === "ADMIN" ? (
     <Link href="/admin" className="bg-primary text-white px-3 py-1 text-sm rounded-md hover:bg-primary/700">
@@ -76,7 +78,7 @@ export default function Navbar({ user }: NavbarProps) {
     </Link>
   ) : null
 
-  const visibleCartCount = user ? cartCount : 0
+  const visibleCartCount = cartCount
 
   return (
     <nav className="bg-white border-b border-border sticky top-0 z-50">
@@ -85,12 +87,11 @@ export default function Navbar({ user }: NavbarProps) {
           <span className="text-primary">D</span>okploy Shop
         </Link>
         <ul className="hidden md:flex gap-3 items-center">
+          <li><Link href="/" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Home</Link></li>
+          <li><Link href="/cart" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Cart ({visibleCartCount})</Link></li>
+          <li><Link href="/wishlist" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Wishlist</Link></li>
           {user ? (
-            <>
-              <li><Link href="/" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Home</Link></li>
-              <li><Link href="/cart" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Cart ({visibleCartCount})</Link></li>
-              <li><Link href="/orders" className="text-muted-foreground hover:text-primary hover:underline transition-colors">My Orders</Link></li>
-            </>
+            <li><Link href="/orders" className="text-muted-foreground hover:text-primary hover:underline transition-colors">My Orders</Link></li>
           ) : null}
           <li>
             {user ? (

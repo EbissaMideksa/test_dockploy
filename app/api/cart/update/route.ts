@@ -1,12 +1,11 @@
 import { getApiUser, readBody, apiError, apiJson } from "@/lib/api"
 import { prisma } from "@/lib/prisma"
 import { broadcastEvent } from "@/lib/events"
+import { resolveCartId } from "@/lib/cart"
 
 export async function POST(req: Request) {
   const user = await getApiUser()
-  if (!user) {
-    return apiError("Unauthenticated", 401)
-  }
+  const cartId = await resolveCartId()
 
   const { cartItemId, quantity } = await readBody(req)
   if (!cartItemId) {
@@ -14,16 +13,11 @@ export async function POST(req: Request) {
   }
   const qty = Math.max(1, Number(quantity) || 1)
 
-  const cart = await prisma.cart.findUnique({ where: { userId: user.id } })
-  if (!cart) {
-    return apiError("Cart not found", 404)
-  }
-
   const item = await prisma.cartItem.findUnique({
     where: { id: cartItemId },
     include: { variant: true },
   })
-  if (!item || item.cartId !== cart.id) {
+  if (!item || item.cartId !== cartId) {
     return apiError("Item not found", 404)
   }
 
@@ -47,7 +41,7 @@ export async function POST(req: Request) {
   broadcastEvent({
     type: "cart_updated",
     data: {
-      userId: user.id,
+      userId: user?.id ?? null,
       cartItemId,
       action: "updated",
       productId: item.productId,

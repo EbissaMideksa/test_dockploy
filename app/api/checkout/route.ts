@@ -2,19 +2,18 @@ import { getApiUser, readBody, apiError, apiJson } from "@/lib/api"
 import { prisma } from "@/lib/prisma"
 import { broadcastEvent } from "@/lib/events"
 import { decrementStockForItem } from "@/lib/stock"
+import { resolveCartId } from "@/lib/cart"
 
 export async function POST(req: Request) {
   const user = await getApiUser()
-  if (!user) {
-    return apiError("Unauthenticated", 401)
-  }
+  const cartId = await resolveCartId()
 
   const { phoneNumber, shippingAddress } = await readBody(req)
   const phone = phoneNumber || null
   const shipping = shippingAddress || null
 
   const cart = await prisma.cart.findUnique({
-    where: { userId: user.id },
+    where: { id: cartId },
     include: {
       items: {
         include: {
@@ -55,7 +54,7 @@ export async function POST(req: Request) {
   const order = await prisma.order.create({
     data: {
       orderNumber,
-      userId: user.id,
+      userId: user?.id ?? null,
       total,
       status: "PENDING",
       shippingAddress: shipping,

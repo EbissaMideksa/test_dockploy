@@ -51,6 +51,8 @@ model User {
   role          Role      @default(USER)
   cart          Cart?
   orders        Order[]
+  reviews       Review[]
+  wishlist      WishlistItem[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -84,6 +86,8 @@ model Product {
   variants    ProductVariant[]
   cartItems   CartItem[]
   orderItems  OrderItem[]
+  reviews     Review[]
+  wishlist    WishlistItem[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -106,12 +110,13 @@ model ProductVariant {
 }
 
 model Cart {
-  id        String      @id @default(cuid())
-  userId    String      @unique
-  user      User        @relation(fields: [userId], references: [id])
-  items     CartItem[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id         String     @id @default(cuid())
+  userId     String?    @unique
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestToken String?    @unique
+  items      CartItem[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 }
 
 model CartItem {
@@ -132,8 +137,8 @@ model CartItem {
 model Order {
   id             String        @id @default(cuid())
   orderNumber    String        @unique
-  userId         String
-  user           User          @relation(fields: [userId], references: [id])
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   status         OrderStatus   @default(PENDING)
   shippingStatus ShippingStatus @default(PENDING)
   shippingMethod ShippingMethod   @default(REMOTE)
@@ -187,4 +192,33 @@ model AppSetting {
   updatedAt DateTime @updatedAt
 
   @@index([key])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  authorName String?
+  rating     Int
+  title      String?
+  body       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([productId])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId])
 }

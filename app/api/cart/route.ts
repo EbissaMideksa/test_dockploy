@@ -1,14 +1,12 @@
-import { getApiUser, apiError, apiJson } from "@/lib/api"
+import { resolveCartId } from "@/lib/cart"
+import { apiJson } from "@/lib/api"
 import { prisma } from "@/lib/prisma"
 
 export async function GET() {
-  const user = await getApiUser()
-  if (!user) {
-    return apiError("Unauthenticated", 401)
-  }
+  const cartId = await resolveCartId()
 
   const cart = await prisma.cart.findUnique({
-    where: { userId: user.id },
+    where: { id: cartId },
     include: {
       items: {
         include: {

@@ -168,7 +168,7 @@ export async function getAdminOrders() {
   return orders.map((o) => ({
     id: o.id,
     orderNumber: o.orderNumber,
-    user: o.user.email,
+    user: o.user?.email ?? null,
     status: o.status,
     shippingStatus: o.shippingStatus,
     shippingMethod: o.shippingMethod,

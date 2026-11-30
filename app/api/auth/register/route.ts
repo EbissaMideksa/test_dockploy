@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { prisma } from "@/lib/prisma"
 import { apiError, apiJson } from "@/lib/api"
 import { broadcastEvent } from "@/lib/events"
+import { mergeGuestCartOnLogin } from "@/lib/cart"
 
 const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-me"
 
@@ -50,6 +51,8 @@ export async function POST(req: Request) {
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   })
+
+  await mergeGuestCartOnLogin(user.id)
 
   broadcastEvent({
     type: "auth_login",

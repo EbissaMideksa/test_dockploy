@@ -37,9 +37,8 @@ export default function AddToCartButton({
     setLoading(false)
     if (res.ok) {
       setMessage({ text: "Added to cart", type: "success" })
+      window.dispatchEvent(new Event("cart-updated"))
       setTimeout(() => setMessage({ text: "", type: "success" }), 2000)
-    } else if (res.status === 401) {
-      window.location.href = "/login"
     } else {
       setMessage({ text: data.error || "Failed to add to cart", type: "error" })
     }

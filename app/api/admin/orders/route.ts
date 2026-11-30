@@ -29,7 +29,7 @@ export async function GET() {
     orders.map((o) => ({
       id: o.id,
       orderNumber: o.orderNumber,
-      user: o.user.email,
+      user: o.user?.email ?? null,
       status: o.status,
       total: Number(o.total),
       paymentStatus: o.payment?.status,
