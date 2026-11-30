@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { broadcastEvent } from "@/lib/events"
 import { decrementStockForItem } from "@/lib/stock"
 import { resolveCartId } from "@/lib/cart"
+import { createOrderEvent } from "@/lib/order-event"
 
 export async function POST(req: Request) {
   const user = await getApiUser()
@@ -77,6 +78,12 @@ export async function POST(req: Request) {
       },
     },
     include: { items: true, payment: true },
+  })
+
+  await createOrderEvent(order.id, {
+    type: "ORDER_PLACED",
+    status: order.status,
+    description: `Order ${order.orderNumber} placed`,
   })
 
   for (const item of cart.items) {

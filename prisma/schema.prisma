@@ -43,6 +43,15 @@ enum ShippingMethod {
   PICKUP
 }
 
+enum OrderEventType {
+  ORDER_PLACED
+  PAYMENT_RECEIVED
+  STATUS_CHANGED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
@@ -146,6 +155,7 @@ model Order {
   total          Decimal       @db.Decimal(10, 2)
   items          OrderItem[]
   payment        Payment?
+  events         OrderEvent[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -221,4 +231,18 @@ model WishlistItem {
 
   @@unique([userId, productId])
   @@index([userId])
+}
+
+model OrderEvent {
+  id           String         @id @default(cuid())
+  orderId      String
+  order        Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type         OrderEventType
+  status       OrderStatus?
+  shippingStatus ShippingStatus?
+  description  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([orderId])
 }

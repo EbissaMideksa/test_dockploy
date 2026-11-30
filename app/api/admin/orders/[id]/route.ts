@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken"
 import { prisma } from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import { readBody } from "@/lib/api"
-import { broadcastEvent } from "@/lib/events"
-import type { OrderStatus, ShippingStatus } from "@prisma/client"
+import { createOrderEvent } from "@/lib/order-event"
+import type { OrderEventType, OrderStatus, ShippingStatus } from "@prisma/client"
 
 const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret-change-me"
 
@@ -43,32 +43,22 @@ export async function POST(
   await prisma.order.update({ where: { id }, data })
 
   if (status) {
-    broadcastEvent({
-      type: "order_updated",
-      data: {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        userId: order.userId,
-        status,
-        previousStatus: order.status,
-      },
-      timestamp: new Date().toISOString(),
-      orderId: order.id,
+    await createOrderEvent(order.id, {
+      type: "STATUS_CHANGED",
+      status,
+      description: `Order status changed from ${order.status} to ${status}`,
     })
   }
 
   if (shippingStatus) {
-    broadcastEvent({
-      type: "shipping_updated",
-      data: {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        userId: order.userId,
-        shippingStatus,
-        previousShippingStatus: order.shippingStatus,
-      },
-      timestamp: new Date().toISOString(),
-      orderId: order.id,
+    let type: OrderEventType = "STATUS_CHANGED"
+    if (shippingStatus === "SHIPPED") type = "SHIPPED"
+    if (shippingStatus === "DELIVERED") type = "DELIVERED"
+    if (shippingStatus === "CANCELLED") type = "CANCELLED"
+    await createOrderEvent(order.id, {
+      type,
+      shippingStatus,
+      description: `Shipping status changed to ${shippingStatus}`,
     })
   }
 

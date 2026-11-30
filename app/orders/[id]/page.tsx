@@ -37,7 +37,11 @@ export default async function OrderPage({
   }
   const order = await prisma.order.findUnique({
     where: { id },
-    include: { items: { include: { product: true } }, payment: true },
+    include: {
+      items: { include: { product: true } },
+      payment: true,
+      events: { orderBy: { createdAt: "asc" } },
+    },
   })
   if (!order) {
     notFound()
@@ -146,6 +150,46 @@ export default async function OrderPage({
             Shipping Method: {order.shippingMethod}
           </p>
         )}
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-lg font-semibold text-foreground mb-4">Order Timeline</h2>
+        <div className="relative pl-4 border-l border-input">
+          {order.events.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No timeline events yet.</p>
+          ) : (
+            order.events.map((ev) => (
+              <div key={ev.id} className="relative mb-6">
+                <div className="absolute -left-[9px] top-2 w-2 h-2 rounded-full bg-primary border-2 border-background" />
+                <div className="flex items-start gap-3">
+                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                    {new Date(ev.createdAt).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {ev.description ?? ev.type.replace(/_/g, " ")}
+                    </p>
+                    {ev.status && (
+                      <p className="text-xs text-muted-foreground">
+                        Status: {ev.status}
+                      </p>
+                    )}
+                    {ev.shippingStatus && (
+                      <p className="text-xs text-muted-foreground">
+                        Shipping: {ev.shippingStatus}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       <Button variant="outline" asChild>
