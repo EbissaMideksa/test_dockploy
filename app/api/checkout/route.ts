@@ -9,9 +9,17 @@ export async function POST(req: Request) {
   const user = await getApiUser()
   const cartId = await resolveCartId()
 
-  const { phoneNumber, shippingAddress } = await readBody(req)
+  const { phoneNumber, shippingAddress, couponCode, addressId } = await readBody(req)
   const phone = phoneNumber || null
   const shipping = shippingAddress || null
+
+  const selectedAddressId: string | null = addressId || null
+  if (selectedAddressId && user) {
+    const addr = await prisma.address.findUnique({ where: { id: selectedAddressId } })
+    if (!addr || addr.userId !== user.id) {
+      return apiError("Address not found", 404)
+    }
+  }
 
   const cart = await prisma.cart.findUnique({
     where: { id: cartId },
@@ -49,6 +57,42 @@ export async function POST(req: Request) {
     }
   }
 
+  const subtotal = total
+  let couponDiscount = 0
+  let resolvedCouponCode: string | null = null
+  if (couponCode) {
+    const coupon = await prisma.coupon.findFirst({
+      where: { code: { equals: couponCode, mode: "insensitive" } },
+    })
+    if (!coupon || !coupon.isActive) {
+      return apiError("Invalid coupon code", 400)
+    }
+    if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) {
+      return apiError("Coupon has expired", 400)
+    }
+    if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+      return apiError("Coupon usage limit reached", 400)
+    }
+    if (
+      coupon.minOrderAmount !== null &&
+      subtotal < Number(coupon.minOrderAmount)
+    ) {
+      return apiError(`Minimum order amount ${coupon.minOrderAmount} required`, 400)
+    }
+    const couponValue = Number(coupon.value)
+    const maxDiscount = coupon.maxDiscount !== null ? Number(coupon.maxDiscount) : null
+    if (coupon.type === "FIXED") {
+      couponDiscount = Math.min(couponValue, subtotal)
+    } else {
+      couponDiscount = (subtotal * couponValue) / 100
+      if (maxDiscount !== null) couponDiscount = Math.min(couponDiscount, maxDiscount)
+    }
+    couponDiscount = Math.round(couponDiscount * 100) / 100
+    resolvedCouponCode = coupon.code
+  }
+
+  total = Math.round((subtotal - couponDiscount) * 100) / 100
+
   const orderNumber =
     "ORD-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase()
 
@@ -60,6 +104,9 @@ export async function POST(req: Request) {
       status: "PENDING",
       shippingAddress: shipping,
       shippingMethod: shipping ? "REMOTE" : "PICKUP",
+      addressId: selectedAddressId,
+      couponCode: resolvedCouponCode,
+      discountAmount: couponDiscount || null,
       items: {
         create: cart.items.map((item) => ({
           productId: item.productId,
@@ -79,6 +126,13 @@ export async function POST(req: Request) {
     },
     include: { items: true, payment: true },
   })
+
+  if (resolvedCouponCode) {
+    await prisma.coupon.update({
+      where: { code: resolvedCouponCode },
+      data: { usedCount: { increment: 1 } },
+    })
+  }
 
   await createOrderEvent(order.id, {
     type: "ORDER_PLACED",

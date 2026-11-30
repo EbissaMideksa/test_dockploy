@@ -63,6 +63,7 @@ model User {
   orders        Order[]
   reviews       Review[]
   wishlist      WishlistItem[]
+  addresses     Address[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -153,6 +154,10 @@ model Order {
   shippingStatus ShippingStatus @default(PENDING)
   shippingMethod ShippingMethod   @default(REMOTE)
   shippingAddress String?
+  addressId        String?
+  address          Address?       @relation("OrderAddress", fields: [addressId], references: [id])
+  couponCode       String?
+  discountAmount   Decimal?       @db.Decimal(10, 2)
   total          Decimal       @db.Decimal(10, 2)
   items          OrderItem[]
   payment        Payment?
@@ -246,4 +251,42 @@ model OrderEvent {
   updatedAt    DateTime       @updatedAt
 
   @@index([orderId])
+}
+
+model Coupon {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  type           String   @default("PERCENT") // PERCENT or FIXED
+  value          Decimal  @db.Decimal(10, 2)
+  minOrderAmount Decimal? @db.Decimal(10, 2)
+  maxDiscount    Decimal? @db.Decimal(10, 2)
+  usageLimit     Int?
+  usedCount      Int      @default(0)
+  isActive       Boolean  @default(true)
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([code])
+  @@index([isActive])
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String   @default("Home")
+  name        String?
+  phone       String?
+  street      String?
+  city        String?
+  region      String?
+  postalCode  String?
+  country     String   @default("ET")
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]  @relation("OrderAddress")
+
+  @@index([userId])
 }

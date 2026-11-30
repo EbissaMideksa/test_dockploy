@@ -93,6 +93,9 @@ export default function Navbar({ user }: NavbarProps) {
           {user ? (
             <li><Link href="/orders" className="text-muted-foreground hover:text-primary hover:underline transition-colors">My Orders</Link></li>
           ) : null}
+          {user && (
+            <li><Link href="/profile" className="text-muted-foreground hover:text-primary hover:underline transition-colors">Profile</Link></li>
+          )}
           <li>
             {user ? (
               <>
