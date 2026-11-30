@@ -41,6 +41,20 @@ function formatExpiry(minutes: number): string {
   return `${mins}m`
 }
 
+interface CaughtError {
+  code?: string
+  message?: string
+}
+
+function errMessage(e: unknown): string {
+  const err = e as CaughtError | undefined
+  return err?.message ?? String(e ?? "")
+}
+
+function errCode(e: unknown): string | undefined {
+  return (e as CaughtError | undefined)?.code
+}
+
 export async function POST(req: Request) {
   const body = await readBody(req)
   const { email, password } = body
@@ -48,45 +62,85 @@ export async function POST(req: Request) {
     return apiError("Email and password are required")
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
+  let user: { id: string; email: string; role: string; password: string; mustChangePassword: boolean } | null
+    = null
+  try {
+    user = await prisma.user.findUnique({ where: { email } })
+  } catch (e) {
+    const code = errCode(e) ?? ""
+    const message =
+      code === "P2021"
+        ? "Database is missing a required column. Did you run prisma migrate deploy? (missing mustChangePassword column on User)"
+        : `Database error: ${errMessage(e)}`
+    return apiError(message, 500)
+  }
+
   if (!user) {
     return apiError("Invalid email or password", 401)
   }
 
-  const valid = await bcrypt.compare(password, user.password)
+  let valid = false
+  try {
+    valid = await bcrypt.compare(password, user.password)
+  } catch (e) {
+    return apiError(`Password check failed: ${errMessage(e)}`, 500)
+  }
   if (!valid) {
     return apiError("Invalid email or password", 401)
   }
 
-  const sessionMinutes = await getSessionTimeoutMinutes()
+  let sessionMinutes
+  try {
+    sessionMinutes = await getSessionTimeoutMinutes()
+  } catch (e) {
+    return apiError(`Session settings failed: ${errMessage(e)}`, 500)
+  }
   const expiresIn = formatExpiry(sessionMinutes)
   const maxAge = sessionMinutes * 60
 
-  const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn } as jwt.SignOptions
-  )
-  ;(await cookies()).set("token", token, {
-    httpOnly: true,
-    secure: process.env.COOKIE_SECURE === "true",
-    sameSite: "lax",
-    path: "/",
-    maxAge,
-  })
+  let token: string
+  try {
+    token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn } as jwt.SignOptions
+    )
+  } catch (e) {
+    return apiError(`Token signing failed: ${errMessage(e)}`, 500)
+  }
 
-  await mergeGuestCartOnLogin(user.id)
+  try {
+    ;(await cookies()).set("token", token, {
+      httpOnly: true,
+      secure: process.env.COOKIE_SECURE === "true",
+      sameSite: "lax",
+      path: "/",
+      maxAge,
+    })
+  } catch (e) {
+    return apiError(`Cookie failed: ${errMessage(e)}`, 500)
+  }
 
-  broadcastEvent({
-    type: "auth_login",
-    data: {
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      redirectTo: "/",
-    },
-    timestamp: new Date().toISOString(),
-  })
+  try {
+    await mergeGuestCartOnLogin(user.id)
+  } catch (e) {
+    return apiError(`Cart merge failed: ${errMessage(e)}`, 500)
+  }
+
+  try {
+    broadcastEvent({
+      type: "auth_login",
+      data: {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        redirectTo: "/",
+      },
+      timestamp: new Date().toISOString(),
+    })
+  } catch (e) {
+    return apiError(`Event broadcast failed: ${errMessage(e)}`, 500)
+  }
 
   return apiJson({
     success: true,
