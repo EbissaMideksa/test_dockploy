@@ -75,5 +75,6 @@ export async function mergeGuestCartOnLogin(userId: string) {
     }
   }
 
+  await prisma.cartItem.deleteMany({ where: { cartId: guestCart.id } })
   await prisma.cart.delete({ where: { id: guestCart.id } })
 }
