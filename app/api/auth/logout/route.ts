@@ -11,7 +11,7 @@ export async function POST() {
       redirectTo: "/login",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true })
 
   return apiJson({ success: true })
 }

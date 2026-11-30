@@ -48,7 +48,7 @@ export async function createProduct(formData: FormData) {
       name: product.name,
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true })
 
   revalidatePath("/admin")
   revalidatePath("/admin/products")
@@ -94,7 +94,7 @@ export async function updateProduct(formData: FormData) {
       name,
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true })
 
   revalidatePath("/admin")
   revalidatePath("/admin/products")
@@ -112,7 +112,7 @@ export async function deleteProduct(formData: FormData) {
       action: "deleted",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true })
 
   revalidatePath("/admin")
   revalidatePath("/admin/products")
@@ -203,7 +203,7 @@ export async function updateOrderStatus(formData: FormData) {
     },
     timestamp: new Date().toISOString(),
     orderId: order.id,
-  })
+  }, { toAdmins: true, ...(order.userId ? { toUserIds: [order.userId] } : {}) })
 
   revalidatePath("/admin/orders")
   return { success: true }

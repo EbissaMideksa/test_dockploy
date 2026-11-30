@@ -65,7 +65,7 @@ export async function POST(
     type: "auth_login",
     data: { userId: id, email: user.email, role: user.role, redirectTo: "/admin/users" },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true, toUserIds: [id] })
 
   return NextResponse.json({ success: true })
 }

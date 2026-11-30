@@ -46,6 +46,7 @@ export async function POST(
     await createOrderEvent(order.id, {
       type: "STATUS_CHANGED",
       status,
+      userId: order.userId ?? undefined,
       description: `Order status changed from ${order.status} to ${status}`,
     })
   }
@@ -58,6 +59,7 @@ export async function POST(
     await createOrderEvent(order.id, {
       type,
       shippingStatus,
+      userId: order.userId ?? undefined,
       description: `Shipping status changed to ${shippingStatus}`,
     })
   }

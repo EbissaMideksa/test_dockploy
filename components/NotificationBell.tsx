@@ -141,11 +141,17 @@ export default function NotificationBell({
     save(items)
   }, [items])
 
-  const receive = useCallback(
+      const receive = useCallback(
     (type: string, event: AppEventMessage) => {
       const data = (event.data ?? {}) as Record<string, unknown>
       const owner = typeof data.userId === "string" ? data.userId : null
-      if (owner && !isAdmin && owner !== userId) return
+
+      // Notifications go to the stakeholder (order owner) and admins only.
+      // Non-admin users only see events tied to their own userId.
+      // Guest orders (owner === null) are admin-only.
+      if (!isAdmin) {
+        if (!owner || owner !== userId) return
+      }
 
       const copy = describe(type, data)
       if (!copy) return

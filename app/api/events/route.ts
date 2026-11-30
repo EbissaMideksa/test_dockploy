@@ -27,7 +27,7 @@ export async function GET() {
 
       const unregister = registerClient(send, () => {
         closed = true
-      })
+      }, user?.id ?? null, user?.role === "ADMIN")
 
       // Send heartbeat every 25 seconds to keep connection alive
       const heartbeat = setInterval(() => {

@@ -7,6 +7,7 @@ export async function createOrderEvent(orderId: string, data: {
   description?: string
   status?: OrderStatus
   shippingStatus?: ShippingStatus
+  userId?: string
 }) {
   const event = await prisma.orderEvent.create({
     data: {
@@ -29,14 +30,14 @@ export async function createOrderEvent(orderId: string, data: {
     data: {
       orderId,
       orderNumber: undefined,
-      userId: undefined,
+      userId: data.userId ?? undefined,
       ...(data.status ? { status: data.status, previousStatus: undefined } : {}),
       ...(data.shippingStatus ? { shippingStatus: data.shippingStatus, previousShippingStatus: undefined } : {}),
       description: data.description,
     },
     timestamp: new Date().toISOString(),
     orderId,
-  })
+  }, { toAdmins: true, ...(data.userId ? { toUserIds: [data.userId] } : {}) })
 
   return event
 }

@@ -37,7 +37,7 @@ export async function login(formData: FormData) {
       redirectTo: "/",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true, toUserIds: [user.id] })
 
   revalidatePath("/")
   return { success: true, user: { id: user.id, email: user.email, role: user.role } }
@@ -75,7 +75,7 @@ export async function register(formData: FormData) {
       redirectTo: "/",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true, toUserIds: [user.id] })
 
   revalidatePath("/")
   return { success: true, user }
@@ -90,7 +90,7 @@ export async function logout() {
       redirectTo: "/login",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true })
 
   revalidatePath("/")
   return { success: true }

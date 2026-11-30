@@ -137,7 +137,7 @@ export async function POST(req: Request) {
         redirectTo: "/",
       },
       timestamp: new Date().toISOString(),
-    })
+    }, { toAdmins: true, toUserIds: [user.id] })
   } catch (e) {
     return apiError(`Event broadcast failed: ${errMessage(e)}`, 500)
   }

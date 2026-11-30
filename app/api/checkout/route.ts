@@ -161,7 +161,7 @@ export async function POST(req: Request) {
     },
     timestamp: new Date().toISOString(),
     orderId: order.id,
-  })
+  }, { toAdmins: true, ...(order.userId ? { toUserIds: [order.userId] } : {}) })
 
   return apiJson({ success: true, order }, 201)
 }

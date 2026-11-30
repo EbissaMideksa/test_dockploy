@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       redirectTo: "/",
     },
     timestamp: new Date().toISOString(),
-  })
+  }, { toAdmins: true, toUserIds: [user.id] })
 
   return apiJson({ success: true, user })
 }

@@ -38,17 +38,19 @@ export async function POST(req: Request) {
     data: { quantity: qty },
   })
 
-  broadcastEvent({
-    type: "cart_updated",
-    data: {
-      userId: user?.id ?? null,
-      cartItemId,
-      action: "updated",
-      productId: item.productId,
-      quantity: qty,
-    },
-    timestamp: new Date().toISOString(),
-  })
+  if (user) {
+    broadcastEvent({
+      type: "cart_updated",
+      data: {
+        userId: user.id,
+        cartItemId,
+        action: "updated",
+        productId: item.productId,
+        quantity: qty,
+      },
+      timestamp: new Date().toISOString(),
+    }, { toUserIds: [user.id] })
+  }
 
   return apiJson({ success: true })
 }
