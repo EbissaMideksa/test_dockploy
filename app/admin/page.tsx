@@ -94,6 +94,9 @@ export default async function AdminPage() {
         <Link href="/admin/settings" className={`${cardClasses} border border-input text-muted-foreground text-center hover:bg-secondary`}>
           Settings
         </Link>
+        <Link href="/admin/users" className={`${cardClasses} border border-input text-muted-foreground text-center hover:bg-secondary`}>
+          Users
+        </Link>
       </div>
     </div>
   )

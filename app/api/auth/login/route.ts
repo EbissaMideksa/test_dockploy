@@ -88,5 +88,9 @@ export async function POST(req: Request) {
     timestamp: new Date().toISOString(),
   })
 
-  return apiJson({ success: true, user: { id: user.id, email: user.email, role: user.role } })
+  return apiJson({
+    success: true,
+    user: { id: user.id, email: user.email, role: user.role },
+    mustChangePassword: user.mustChangePassword,
+  })
 }

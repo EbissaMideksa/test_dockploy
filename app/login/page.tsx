@@ -35,6 +35,13 @@ export default function LoginPage() {
         toast({ title: data.error || "Login failed", variant: "destructive" })
         return
       }
+      if (data.mustChangePassword) {
+        toast("Please set a new password")
+        broadcastAuthChange((data.user as AuthUser | undefined) ?? null)
+        router.push("/change-password")
+        router.refresh()
+        return
+      }
       toast("Logged in successfully")
       broadcastAuthChange((data.user as AuthUser | undefined) ?? null)
       router.push("/")

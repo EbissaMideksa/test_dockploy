@@ -54,10 +54,11 @@ enum OrderEventType {
 
 model User {
   id            String    @id @default(cuid())
-  email         String    @unique
+  email         String         @unique
   password      String
   name          String?
-  role          Role      @default(USER)
+  role          Role           @default(USER)
+  mustChangePassword Boolean  @default(false)
   cart          Cart?
   orders        Order[]
   reviews       Review[]
