@@ -1,0 +1,21 @@
+name: Deploy to Dokploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Trigger Dokploy deploy webhook
+        run: |
+          curl -X POST "http://localhost:3000/api/deploy/compose/8xTzKBxGucELjbwnEr2XU" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -d '{
+              "ref": "${{ github.ref }}",
+              "head_commit": { "id": "${{ github.sha }}" },
+              "repository": { "full_name": "${{ github.repository }}" }
+            }'
